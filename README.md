@@ -75,7 +75,7 @@ claude mcp add zhongheng-history -- npx -y zhongheng-history-mcp
 
 ### Claude Desktop 一键安装（.mcpb）
 
-下载 [zhongheng-history-mcp-0.1.1.mcpb](https://github.com/p489gzks2d-code/zhongheng-history-mcp/releases/download/v0.1.1/zhongheng-history-mcp-0.1.1.mcpb)，拖进 Claude Desktop 的扩展（Extensions）设置即可。
+下载 [zhongheng-history-mcp-0.2.0.mcpb](https://github.com/p489gzks2d-code/zhongheng-history-mcp/releases/download/v0.2.0/zhongheng-history-mcp-0.2.0.mcpb)，拖进 Claude Desktop 的扩展（Extensions）设置即可。
 
 ### 从源码运行
 
