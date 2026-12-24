@@ -17,6 +17,10 @@ const eraById = Object.fromEntries(eras.map((e) => [e.id, e]));
 const personById = Object.fromEntries(persons.map((p) => [p.id, p]));
 
 const norm = (s) => String(s ?? "").trim().toLowerCase();
+const SITE = "https://zhongheng-wangdao.com";
+const HISTORY_URL = `${SITE}/history/`;
+const personUrl = (p) => `${SITE}/history/person/${p.id}/`;
+const withSource = (text, url = HISTORY_URL) => `${text}\n\n来源：${url}`;
 
 function findPerson(q) {
   const k = norm(q);
@@ -152,7 +156,7 @@ server.tool(
   async () => ({
     content: [{
       type: "text",
-      text: eras.map((e) => `${e.id} · ${e.name}（${e.range || ""}）\n  ${e.trait || ""}\n  问：${e.question || ""}`).join("\n\n"),
+      text: withSource(eras.map((e) => `${e.id} · ${e.name}（${e.range || ""}）\n  ${e.trait || ""}\n  问：${e.question || ""}\n  ${HISTORY_URL}`).join("\n\n")),
     }],
   })
 );
@@ -171,11 +175,11 @@ server.tool(
     if (eraId) list = list.filter((p) => p.eraId === eraId);
     if (type) list = list.filter((p) => (p.types || []).some((t) => t.includes(type)));
     const total = list.length;
-    const rows = list.slice(0, lim).map(brief);
+    const rows = list.slice(0, lim).map((p) => `${brief(p)} — ${personUrl(p)}`);
     return {
       content: [{
         type: "text",
-        text: `共 ${total} 人，显示前 ${Math.min(lim, total)} 位：\n` + rows.join("\n"),
+        text: withSource(`共 ${total} 人，显示前 ${Math.min(lim, total)} 位：\n` + rows.join("\n")),
       }],
     };
   }
@@ -190,7 +194,7 @@ server.tool(
     if (!p) {
       return { content: [{ type: "text", text: `没有找到「${name}」。可以用 list_persons 看看这个时代有哪些人。` }] };
     }
-    return { content: [{ type: "text", text: personFull(p) }] };
+    return { content: [{ type: "text", text: withSource(personFull(p), personUrl(p)) }] };
   }
 );
 
@@ -215,6 +219,8 @@ server.tool(
         `共 ${b.chapters.length} 章。用 get_bio("${p.name}", chapter=N) 读某一章。`,
         "",
         ...b.chapters.map((c) => `${c.n}. ${c.title}`),
+        "",
+        `来源：${personUrl(p)}`,
       ];
       return { content: [{ type: "text", text: L.join("\n") }] };
     }
@@ -226,6 +232,7 @@ server.tool(
       L.push("## 本章出处");
       for (const s of c.sources) L.push(`- ${s}`);
     }
+    L.push("", `来源：${personUrl(p)}`);
     return { content: [{ type: "text", text: L.join("\n") }] };
   }
 );
@@ -239,7 +246,8 @@ server.tool(
     const key = p?.id || String(name);
     const r = research[key] || research[name];
     if (!r) return { content: [{ type: "text", text: `没有找到「${name}」的研究笔记。` }] };
-    return { content: [{ type: "text", text: renderResearch(r) }] };
+    const url = p ? personUrl(p) : HISTORY_URL;
+    return { content: [{ type: "text", text: withSource(renderResearch(r), url) }] };
   }
 );
 
@@ -249,8 +257,11 @@ server.tool(
   {},
   async () => {
     const keys = Object.keys(dossier);
-    const rows = keys.map((k) => `- ${k}：${String(dossier[k].summary || "").slice(0, 60)}`);
-    return { content: [{ type: "text", text: `共 ${keys.length} 篇事件档案：\n` + rows.join("\n") }] };
+    const rows = keys.map((k) => {
+      const hp = personById[dossier[k].home];
+      return `- ${k}：${String(dossier[k].summary || "").slice(0, 60)} — ${hp ? personUrl(hp) : HISTORY_URL}`;
+    });
+    return { content: [{ type: "text", text: withSource(`共 ${keys.length} 篇事件档案：\n` + rows.join("\n")) }] };
   }
 );
 
@@ -273,6 +284,8 @@ server.tool(
       L.push("\n## 后人怎么评");
       for (const q of d.quotes) L.push(`- ${q.who || ""}：「${q.text || ""}」${q.source ? ` —— ${q.source}` : ""}`);
     }
+    const hp = personById[d.home];
+    L.push("", `来源：${hp ? personUrl(hp) : HISTORY_URL}`);
     return { content: [{ type: "text", text: L.join("\n") }] };
   }
 );
@@ -313,7 +326,7 @@ server.tool(
     if (hits.events.length) out.push("## 事件\n" + hits.events.slice(0, lim).map((e) => `- ${e.y} ${e.t}（${e.person}条目）：${String(e.n).slice(0, 60)}`).join("\n"));
     if (hits.objects.length) out.push("## 器物\n" + hits.objects.slice(0, lim).map((o) => `- ${o.name}（${o.eraId} · ${o.kind || ""}）：${o.question || ""}`).join("\n"));
     return {
-      content: [{ type: "text", text: out.length ? out.join("\n\n") : `没有找到与「${keyword}」相关的内容。` }],
+      content: [{ type: "text", text: out.length ? withSource(out.join("\n\n")) : `没有找到与「${keyword}」相关的内容。` }],
     };
   }
 );
@@ -332,7 +345,7 @@ server.tool(
     return {
       content: [{
         type: "text",
-        text: list.map((o) => `${o.name}（${o.kind || ""} · ${eraById[o.eraId]?.name || o.eraId}）：${o.question || ""}`).join("\n"),
+        text: withSource(list.map((o) => `${o.name}（${o.kind || ""} · ${eraById[o.eraId]?.name || o.eraId}）：${o.question || ""} — ${HISTORY_URL}`).join("\n")),
       }],
     };
   }
@@ -354,6 +367,7 @@ server.tool(
       `怎么用：${o.move || ""}`,
       `后来：${o.later || ""}`,
       `出处：${o.source || ""}`,
+      `来源：${HISTORY_URL}`,
     ];
     return { content: [{ type: "text", text: L.join("\n") }] };
   }

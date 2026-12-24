@@ -6,6 +6,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { TW_IDS } from "./tw-ids.mjs";
+const TW_SET = new Set(TW_IDS);
 
 const data = JSON.parse(fs.readFileSync("data.json", "utf8"));
 const { eras, persons, timelines, events, traits, objects, bios = {}, worksIndex = {}, research = {} } = data;
@@ -120,6 +122,10 @@ function renderPerson(p) {
   L.push(`<title>${esc(title)}</title>`);
   L.push(`<meta name="description" content="${esc(desc)}">`);
   L.push(`<link rel="canonical" href="${url}">`);
+  if (TW_SET.has(p.id)) {
+    L.push(`<link rel="alternate" hreflang="zh-Hant" href="${SITE}/history/zh-tw/person/${p.id}/">`);
+    L.push(`<link rel="alternate" hreflang="x-default" href="${url}">`);
+  }
   L.push(`<meta property="og:title" content="${esc(p.name + (p.tagline ? " · " + p.tagline : ""))}">`);
   L.push(`<meta property="og:description" content="${esc(desc)}">`);
   L.push(`<meta property="og:url" content="${url}">`);
