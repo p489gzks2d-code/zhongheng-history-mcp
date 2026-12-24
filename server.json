@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.p489gzks2d-code/zhongheng-history-mcp",
+  "description": "Chinese history knowledge graph MCP: 198 historical figures, 12 eras, 184 events, 24 objects — with sources. 中衡历史图谱：198 位中国历史人物、12 个时代、184 条同期大事、24 件器物，带出处。",
+  "repository": {
+    "url": "https://github.com/p489gzks2d-code/zhongheng-history-mcp",
+    "source": "github"
+  },
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "zhongheng-history-mcp",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
