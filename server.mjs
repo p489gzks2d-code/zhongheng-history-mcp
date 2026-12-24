@@ -8,7 +8,10 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const raw = JSON.parse(fs.readFileSync(path.join(__dirname, "data.json"), "utf8"));
-const { eras, persons, timelines, events, traits, objects } = raw;
+const {
+  eras, persons, timelines, events, traits, objects,
+  bios = {}, bioTotal = {}, worksIndex = {}, research = {}, dossier = {},
+} = raw;
 
 const eraById = Object.fromEntries(eras.map((e) => [e.id, e]));
 const personById = Object.fromEntries(persons.map((p) => [p.id, p]));
@@ -39,6 +42,35 @@ function brief(p) {
   return `${p.name}（${p.bornText || "生卒不详"}）· ${era} · ${types} — ${p.tagline || ""}`;
 }
 
+// 合并旧 works 字段与新的 worksIndex（标题去重）
+function listWorks(p) {
+  const out = [];
+  const seen = new Set();
+  const add = (w) => {
+    const title = String(w.title || "").replace(/[《》\s]/g, "");
+    if (!title || seen.has(title)) return;
+    seen.add(title);
+    out.push(w);
+  };
+  for (const w of Array.isArray(p.works) ? p.works : []) add(w);
+  for (const w of Array.isArray(worksIndex[p.id]) ? worksIndex[p.id] : []) add(w);
+  return out;
+}
+
+function worksBlock(p, max = 8) {
+  const ws = listWorks(p);
+  if (!ws.length) return "";
+  const L = [`\n## 作品`];
+  for (const w of ws.slice(0, max)) {
+    const meta = [w.year, w.genre || w.form].filter(Boolean).join(" ");
+    let lines = Array.isArray(w.lines) ? w.lines.join(" / ") : String(w.lines || "");
+    lines = lines.replace(/\s*\n\s*/g, " / ");
+    L.push(`- 《${w.title || ""}》${meta ? `（${meta}）` : ""}${lines ? `\n  ${lines.slice(0, 480)}` : ""}${w.note ? `\n  注：${w.note}` : ""}`);
+  }
+  if (ws.length > max) L.push(`（共 ${ws.length} 首/篇，以上为前 ${max} 条）`);
+  return L.join("\n");
+}
+
 function personFull(p) {
   const L = [];
   L.push(`# ${p.name}${p.alias ? `（${p.alias}）` : ""}`);
@@ -53,6 +85,12 @@ function personFull(p) {
     if (p.backgroundSource) L.push(`（出处：${p.backgroundSource}）`);
   }
   if (p.choice) L.push(`\n关键选择：${p.choice}`);
+  const bio = bios[p.id];
+  if (bio && Array.isArray(bio.chapters) && bio.chapters.length) {
+    L.push(`\n## 完整传记`);
+    L.push(`《${bio.title || p.name}》${bio.subtitle ? ` — ${bio.subtitle}` : ""}，共 ${bio.chapters.length} 章（用 get_bio 读全文，可指定 chapter 序号）`);
+    L.push(bio.chapters.map((c) => `${c.n}. ${c.title}`).join(" / "));
+  }
   const tl = (Array.isArray(p.timeline) && p.timeline.length) ? p.timeline : timelines[p.id];
   if (Array.isArray(tl) && tl.length) {
     L.push(`\n## 一生`);
@@ -68,12 +106,8 @@ function personFull(p) {
     L.push(`\n## 性格`);
     for (const t of tr) L.push(`- ${t.label}：${t.evidence}`);
   }
-  if (Array.isArray(p.works) && p.works.length) {
-    L.push(`\n## 作品`);
-    for (const w of p.works) {
-      L.push(`- 《${w.title || ""}》${w.year ? `（${w.year}）` : ""}${w.form ? ` ${w.form}` : ""}${w.lines ? `\n  ${String(w.lines).replace(/\n/g, " / ").slice(0, 120)}` : ""}`);
-    }
-  }
+  const wb = worksBlock(p);
+  if (wb) L.push(wb);
   if (Array.isArray(p.questions) && p.questions.length) {
     L.push(`\n## 可以继续想的问题`);
     for (const q of p.questions) L.push(`- ${q}`);
@@ -89,9 +123,26 @@ function personFull(p) {
   return L.join("\n");
 }
 
+function renderResearch(r) {
+  const L = [`# ${r.title || "研究笔记"}`];
+  if (r.aim) L.push(`\n## 要查什么\n${r.aim}`);
+  if (Array.isArray(r.materials) && r.materials.length) {
+    L.push(`\n## 用到的材料`);
+    for (const m of r.materials) L.push(`- ${m}`);
+  }
+  if (r.progress) L.push(`\n## 已经查到哪\n${r.progress}`);
+  if (r.blocked) L.push(`\n## 卡在哪\n${r.blocked}`);
+  if (r.finding) L.push(`\n## 目前结论\n${r.finding}`);
+  if (r.deep) {
+    L.push(`\n## 深入一节`);
+    L.push(Array.isArray(r.deep) ? r.deep.map((x) => typeof x === "string" ? `- ${x}` : `- ${x.title || ""}${x.body ? `：${Array.isArray(x.body) ? x.body.join(" ") : x.body}` : ""}`).join("\n") : String(r.deep));
+  }
+  return L.join("\n");
+}
+
 const server = new McpServer({
   name: "history-atlas",
-  version: "0.1.0",
+  version: "0.2.0",
 });
 
 server.tool(
@@ -132,7 +183,7 @@ server.tool(
 
 server.tool(
   "get_person",
-  "按姓名或拼音 id 查一位历史人物的完整资料：生平、时间线、同期大事、性格、作品、关系、出处。",
+  "按姓名或拼音 id 查一位历史人物的完整资料：生平、时间线、同期大事、性格、作品、关系、出处，并列出完整传记的 chapters 目录。",
   { name: z.string().describe("人物姓名或 id，如 苏轼 / sushi / 辛弃疾") },
   async ({ name }) => {
     const p = findPerson(name);
@@ -140,6 +191,89 @@ server.tool(
       return { content: [{ type: "text", text: `没有找到「${name}」。可以用 list_persons 看看这个时代有哪些人。` }] };
     }
     return { content: [{ type: "text", text: personFull(p) }] };
+  }
+);
+
+server.tool(
+  "get_bio",
+  "读取一位历史人物的完整传记。不传 chapter 返回全书目录；传 chapter（1 起的章号）返回该章正文与出处。",
+  {
+    name: z.string().describe("人物姓名或 id，如 白居易 / baijuyi"),
+    chapter: z.number().int().min(1).max(20).optional().describe("章号（从 1 开始）；不传返回目录"),
+  },
+  async ({ name, chapter }) => {
+    const p = findPerson(name);
+    if (!p) return { content: [{ type: "text", text: `没有找到「${name}」。` }] };
+    const b = bios[p.id];
+    if (!b || !Array.isArray(b.chapters) || !b.chapters.length) {
+      return { content: [{ type: "text", text: `${p.name} 暂无传记。` }] };
+    }
+    if (!chapter) {
+      const L = [
+        `# ${b.title || p.name}${b.subtitle ? ` — ${b.subtitle}` : ""}`,
+        b.meta || "",
+        `共 ${b.chapters.length} 章。用 get_bio("${p.name}", chapter=N) 读某一章。`,
+        "",
+        ...b.chapters.map((c) => `${c.n}. ${c.title}`),
+      ];
+      return { content: [{ type: "text", text: L.join("\n") }] };
+    }
+    const c = b.chapters.find((x) => Number(x.n) === Number(chapter)) || b.chapters[chapter - 1];
+    if (!c) return { content: [{ type: "text", text: `${p.name} 的传记没有第 ${chapter} 章（共 ${b.chapters.length} 章）。` }] };
+    const L = [`# ${b.title || p.name} · 第 ${c.n} 章 ${c.title}`, ""];
+    for (const para of (c.body || [])) L.push(para, "");
+    if (Array.isArray(c.sources) && c.sources.length) {
+      L.push("## 本章出处");
+      for (const s of c.sources) L.push(`- ${s}`);
+    }
+    return { content: [{ type: "text", text: L.join("\n") }] };
+  }
+);
+
+server.tool(
+  "get_research",
+  "读取一位历史人物的研究笔记：研究要查什么、用了哪些材料、查到哪、卡在哪、目前结论。",
+  { name: z.string().describe("人物姓名或 id，如 岳飞 / yuefei") },
+  async ({ name }) => {
+    const p = findPerson(name);
+    const key = p?.id || String(name);
+    const r = research[key] || research[name];
+    if (!r) return { content: [{ type: "text", text: `没有找到「${name}」的研究笔记。` }] };
+    return { content: [{ type: "text", text: renderResearch(r) }] };
+  }
+);
+
+server.tool(
+  "list_dossiers",
+  "列出历史事件档案（32 篇）：一件影响多人的大事，谁受了什么影响、后人怎么评。",
+  {},
+  async () => {
+    const keys = Object.keys(dossier);
+    const rows = keys.map((k) => `- ${k}：${String(dossier[k].summary || "").slice(0, 60)}`);
+    return { content: [{ type: "text", text: `共 ${keys.length} 篇事件档案：\n` + rows.join("\n") }] };
+  }
+);
+
+server.tool(
+  "get_dossier",
+  "读取一篇事件档案：经过摘要、对哪些人产生了什么影响、后人怎么评（带出处引文）。",
+  { name: z.string().describe("事件名，如 靖康之变 / 王安石变法 / 赤壁之战") },
+  async ({ name }) => {
+    const k = norm(name);
+    const key = Object.keys(dossier).find((x) => norm(x) === k) || Object.keys(dossier).find((x) => norm(x).includes(k));
+    if (!key) return { content: [{ type: "text", text: `没有找到事件档案「${name}」。可以用 list_dossiers 看全部。` }] };
+    const d = dossier[key];
+    const L = [`# ${key}`, "", d.summary || ""];
+    if (d.home) L.push(`主线人物：${personById[d.home]?.name || d.home}`);
+    if (Array.isArray(d.impact) && d.impact.length) {
+      L.push("\n## 谁受了什么影响");
+      for (const it of d.impact) L.push(`- ${personById[it.id]?.name || it.id}：${it.text}`);
+    }
+    if (Array.isArray(d.quotes) && d.quotes.length) {
+      L.push("\n## 后人怎么评");
+      for (const q of d.quotes) L.push(`- ${q.who || ""}：「${q.text || ""}」${q.source ? ` —— ${q.source}` : ""}`);
+    }
+    return { content: [{ type: "text", text: L.join("\n") }] };
   }
 );
 
@@ -186,7 +320,7 @@ server.tool(
 
 server.tool(
   "list_objects",
-  "列出图谱里的器物谱（24 件），可按时时代或类别筛选。",
+  "列出图谱里的器物谱（24 件），可按时代或类别筛选。",
   {
     eraId: z.string().optional().describe("时代 id"),
     kind: z.string().optional().describe("类别，如 农具 / 兵器 / 仪器"),
@@ -227,5 +361,5 @@ server.tool(
 
 const transport = new StdioServerTransport();
 server.connect(transport)
-  .then(() => console.error("history-atlas MCP server running (stdio)"))
+  .then(() => console.error(`history-atlas MCP server running (stdio) · bios ${Object.keys(bios).length} · chapters ${bioTotal?.chapters ?? ""}`))
   .catch((e) => { console.error(e); process.exit(1); });

@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const data = JSON.parse(fs.readFileSync("data.json", "utf8"));
-const { eras, persons, timelines, events, traits, objects } = data;
+const { eras, persons, timelines, events, traits, objects, bios = {}, worksIndex = {}, research = {} } = data;
 const eraById = Object.fromEntries(eras.map((e) => [e.id, e]));
 
 const SITE = "https://zhongheng-wangdao.com";
@@ -54,15 +54,58 @@ ul.plain b{color:var(--ink);font-weight:600}
 .back{margin-top:36px;display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px}
 .back a{text-decoration:none;color:var(--accent);border-bottom:1px solid rgba(180,67,46,.3)}
 footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint);line-height:1.9}
+.bio-book{margin-top:4px;padding:18px 20px;border-left:2px solid var(--accent);background:rgba(180,67,46,.04);font-size:14px;color:var(--ink2);line-height:1.85}
+.bio-book b{font-family:var(--serif);color:var(--ink);font-size:16px}
+.bio-chapter{margin-top:34px}
+.bio-chapter h3{font-family:var(--serif);font-size:18px;font-weight:600;line-height:1.5;margin:0 0 12px;letter-spacing:.02em}
+.bio-chapter p{font-size:15px;line-height:1.95;color:var(--ink2);margin:0 0 10px}
+.bio-chapter blockquote{margin:10px 0 12px;padding:8px 14px;border-left:2px solid var(--rule);font-family:var(--serif);font-size:15.5px;color:var(--ink);line-height:1.85}
+.bio-chapter strong{color:var(--ink);font-weight:600}
+.bio-src{margin-top:14px;padding-top:10px;border-top:1px dashed var(--rule);font-size:12.5px;color:var(--faint);line-height:1.8}
+.bio-src b{display:block;font-weight:500;letter-spacing:.08em;margin-bottom:4px}
+.research-box{margin-top:8px;padding:16px 20px;border:1px solid var(--rule);border-radius:4px;font-size:14px;line-height:1.85;color:var(--ink2)}
+.research-box b{font-family:var(--serif);font-size:16px;color:var(--ink)}
 @media(max-width:600px){.wrap{padding:0 18px 48px}ol.tl li{padding-left:78px}ol.tl .y{width:72px;font-size:12px}}
 `;
+
+const fmt = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+function renderBio(bio, p) {
+  if (!bio || !Array.isArray(bio.chapters) || !bio.chapters.length) return "";
+  const L = [];
+  L.push(`<h2>传记${bio.subtitle ? `：${esc(bio.subtitle)}` : ""}</h2>`);
+  L.push(`<div class="bio-book"><b>《${esc(bio.title || p.name)}》</b>${bio.meta ? ` ${esc(bio.meta)}` : ""} · 共 ${bio.chapters.length} 章</div>`);
+  for (const c of bio.chapters) {
+    L.push(`<div class="bio-chapter" id="ch-${c.n}"><h3>${esc(c.n)}. ${esc(c.title || "")}</h3>`);
+    for (const para of (c.body || [])) {
+      const t = String(para);
+      if (t.startsWith("> ")) L.push(`<blockquote>${fmt(t.slice(2))}</blockquote>`);
+      else L.push(`<p>${fmt(t)}</p>`);
+    }
+    if (Array.isArray(c.sources) && c.sources.length) {
+      L.push(`<div class="bio-src"><b>本章出处</b>${c.sources.map((s) => `- ${esc(s)}`).join("<br>")}</div>`);
+    }
+    L.push(`</div>`);
+  }
+  return L.join("\n");
+}
 
 function renderPerson(p) {
   const era = eraById[p.eraId];
   const tl = (Array.isArray(p.timeline) && p.timeline.length) ? p.timeline : timelines[p.id];
   const ev = events[p.id];
   const tr = (Array.isArray(p.character) && p.character.length) ? p.character : traits[p.id];
-  const works = Array.isArray(p.works) ? p.works : [];
+  const bio = bios[p.id];
+  const works = [];
+  {
+    const seen = new Set();
+    for (const w of [...(Array.isArray(p.works) ? p.works : []), ...(Array.isArray(worksIndex[p.id]) ? worksIndex[p.id] : [])]) {
+      const key = String(w.title || "").replace(/[《》\s]/g, "");
+      if (!key || seen.has(key)) continue;
+      seen.add(key); works.push(w);
+    }
+  }
+  const rnote = research[p.id];
   const relations = Array.isArray(p.relations) ? p.relations : [];
   const sources = Array.isArray(p.sources) ? p.sources : [];
   const qs = Array.isArray(p.questions) ? p.questions : [];
@@ -115,6 +158,9 @@ function renderPerson(p) {
   }
   if (p.choice) L.push(`<h2>关键选择</h2><p class="body">${esc(p.choice)}</p>`);
 
+  const bioHtml = renderBio(bio, p);
+  if (bioHtml) L.push(bioHtml);
+
   if (Array.isArray(tl) && tl.length) {
     L.push(`<h2>一生</h2><ol class="tl">`);
     for (const t of tl) {
@@ -138,9 +184,16 @@ function renderPerson(p) {
   if (works.length) {
     L.push(`<h2>作品</h2><ul class="plain works">`);
     for (const w of works) {
-      L.push(`<li><b>《${esc(w.title || "")}》</b>${w.year ? `（${esc(w.year)}）` : ""}${w.form ? ` ${esc(w.form)}` : ""}${w.lines ? `<span class="ln">${esc(String(w.lines).replace(/\n/g, " / "))}</span>` : ""}${w.note ? `<span class="ln">${esc(w.note)}</span>` : ""}</li>`);
+      const form = w.genre || w.form;
+      const lines = Array.isArray(w.lines) ? w.lines.join(" / ") : String(w.lines || "");
+      L.push(`<li><b>《${esc(w.title || "")}》</b>${w.year ? `（${esc(w.year)}）` : ""}${form ? ` ${esc(form)}` : ""}${lines ? `<span class="ln">${esc(lines.replace(/\n/g, " / "))}</span>` : ""}${w.note ? `<span class="ln">${esc(w.note)}</span>` : ""}</li>`);
     }
     L.push(`</ul>`);
+  }
+
+  if (rnote) {
+    L.push(`<h2>研究笔记</h2>`);
+    L.push(`<div class="research-box"><b>${esc(rnote.title || "")}</b>${rnote.finding ? `<p style="margin-top:8px">${esc(rnote.finding)}</p>` : ""}${rnote.blocked ? `<p style="margin-top:8px;color:var(--faint)">卡在哪：${esc(rnote.blocked)}</p>` : ""}</div>`);
   }
 
   if (qs.length) {

@@ -7,8 +7,17 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.join(here, "data");
 globalThis.window = globalThis;
 
-for (const f of ["eras", "persons", "timelines", "events", "traits", "objects", "pinyin"]) {
-  const code = fs.readFileSync(path.join(dir, f + ".js"), "utf8");
+const FILES = [
+  "eras", "persons", "timelines", "events", "traits", "objects", "pinyin",
+  "bios-all", "bios-index", "works-index", "research", "dossier",
+  "scene-notes", "see-notes", "debates", "exam-points", "event-changes",
+  "event-notes", "interviews", "talks", "media-notes",
+];
+
+for (const f of FILES) {
+  const p = path.join(dir, f + ".js");
+  if (!fs.existsSync(p)) { console.warn("missing data file:", f + ".js"); continue; }
+  const code = fs.readFileSync(p, "utf8");
   vm.runInThisContext(code, { filename: f + ".js" });
 }
 
@@ -20,6 +29,22 @@ const data = {
   traits: globalThis.HP_TRAITS,
   objects: globalThis.HP_OBJECTS,
   pinyin: globalThis.HP_PINYIN,
+  bios: globalThis.HP_BIOS,
+  bioIndex: globalThis.HP_BIO_INDEX,
+  bioTotal: globalThis.HP_BIO_TOTAL,
+  worksIndex: globalThis.HP_WORKS_INDEX,
+  research: globalThis.HP_RESEARCH,
+  dossier: globalThis.HP_DOSSIER,
+  sceneNotes: globalThis.HP_SCENE,
+  seeNotes: globalThis.HP_SEE,
+  debates: globalThis.HP_DEBATES,
+  examPoints: globalThis.HP_EXAM,
+  eventChanges: globalThis.HP_EVENT_CHANGE,
+  eventNotes: globalThis.HP_EVENT_NOTES,
+  interviews: globalThis.HP_INTERVIEWS,
+  talks: globalThis.HP_TALKS,
+  media: globalThis.HP_MEDIA,
+  mediaByEra: globalThis.HP_MEDIA_BY_ERA,
   builtAt: new Date().toISOString(),
 };
 
@@ -42,4 +67,9 @@ console.log("eras", data.eras.length, "persons", data.persons.length,
   "events", Object.keys(data.events).length,
   "traits", Object.keys(data.traits).length,
   "objects", data.objects.length);
+console.log("bios", Object.keys(data.bios || {}).length,
+  "chapters", Object.values(data.bios || {}).reduce((n, b) => n + (b.chapters || []).length, 0),
+  "worksIndex", Object.keys(data.worksIndex || {}).length,
+  "research", Object.keys(data.research || {}).length,
+  "dossier", Object.keys(data.dossier || {}).length);
 if (merged) console.log("overrides merged:", merged);

@@ -1,6 +1,6 @@
 {
   "name": "zhongheng-history-mcp",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "mcpName": "io.github.p489gzks2d-code/zhongheng-history-mcp",
   "description": "中衡历史图谱 MCP server — 198 位中国历史人物、12 个时代、184 条同期大事、24 件器物，带出处。China history knowledge graph for AI tools (MCP).",
   "type": "module",

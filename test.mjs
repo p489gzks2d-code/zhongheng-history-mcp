@@ -34,5 +34,17 @@ console.log("\n--- search(变法) ---\n" + e.slice(0, 420));
 const f = await call("get_object", { name: "耒耜" });
 console.log("\n--- get_object(耒耜) ---\n" + f.slice(0, 300));
 
+const g = await call("get_bio", { name: "白居易" });
+console.log("\n--- get_bio(白居易) 目录 ---\n" + g.slice(0, 300));
+
+const h = await call("get_bio", { name: "白居易", chapter: 1 });
+console.log("\n--- get_bio(白居易, 1) ---\n" + h.slice(0, 360));
+
+const i = await call("get_research", { name: "岳飞" });
+console.log("\n--- get_research(岳飞) ---\n" + i.slice(0, 240));
+
+const j = await call("get_dossier", { name: "靖康之变" });
+console.log("\n--- get_dossier(靖康之变) ---\n" + j.slice(0, 240));
+
 await client.close();
 console.log("\nOK");

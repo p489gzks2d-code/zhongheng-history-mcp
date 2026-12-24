@@ -1,25 +1,28 @@
 # 中衡历史图谱 MCP（zhongheng-history-mcp）
 
-A Model Context Protocol (MCP) server for **Chinese history**. Gives Claude, Cursor, Claude Code and other MCP-capable AI tools structured access to **198 Chinese historical figures, 12 eras, 184 major events, 155 timelines, 24 historical objects** — with sources.
+A Model Context Protocol (MCP) server for **Chinese history**. Gives Claude, Cursor, Claude Code and other MCP-capable AI tools structured access to **198 Chinese historical figures (each with a complete multi-chapter biography — 1,164 chapters), 12 eras, 198 major events, 155 timelines, 24 historical objects** — with sources.
 
-中衡历史图谱的 MCP server。让 Claude、Cursor 这类 AI 工具直接查询 198 位中国历史人物、十二个时代、184 条同期大事、24 件器物，带出处。
+中衡历史图谱的 MCP server。让 Claude、Cursor 这类 AI 工具直接查询 198 位中国历史人物（每人一部完整传记，共 1164 章、4684 条出处）、十二个时代、198 条同期大事、24 件器物。
 
 数据来自 [中衡历史图谱](https://zhongheng-wangdao.com/history/)。每位人物都有独立的公开页面：  
 `https://zhongheng-wangdao.com/history/person/<id>/`（如 `/history/person/sushi/`）
 
-> **数据完成度（重要）**
-> 198 位人物中，目前 **14 位是完整成稿**（有逐条时间线、作品、多层评价 voices、词汇注解）：  
-> 辛弃疾、苏轼、谢枋得、孔子、商鞅、司马迁、曹操、诸葛亮、武则天、李白、杜甫、岳飞、朱元璋、王阳明。  
-> 其余 184 位是**名单级资料**：有背景、性格、关系、出处，但没有完整时间线与作品。
-> `get_person` 对两种情况都会返回，并在结果里标明状态。这不是错误，是持续补稿中的当前进度。
+> **数据说明**
+> - **198 位人物全部有完整传记**（5–10 章/人，平均 5.9 章，共 1164 章），每章附出处；96 位有作品索引。
+> - 另有 199 篇研究笔记（人物形象如何被层层建构）、32 篇事件档案（一件大事影响了哪些人）。
+> - 14 位还有结构化的「时间线 + 作品 + 三层 voices + 词汇 + 引用规则」（来自早期成稿与 overrides）。
 
-## 工具（6 个）
+## 工具（10 个）
 
 | 工具 | 说明 |
 |---|---|
 | `list_eras` | 十二个时代：id、名称、时间范围、时代特点、时代之问 |
 | `list_persons` | 按 `eraId` / `type` 筛选人物，或列前 N 位 |
-| `get_person` | 一个人的资料：背景、一生、同期大事、性格、作品、关系、出处（成稿 / 名单级两种深度） |
+| `get_person` | 一个人的资料：背景、时间线、同期大事、性格、作品、关系、出处，以及传记章节目录 |
+| `get_bio` | 读完整传记：不传 `chapter` 返回全书目录；传 `chapter` 返回该章正文与出处 |
+| `get_research` | 一个人的研究笔记：要查什么、用了哪些材料、查到哪、卡在哪、目前结论 |
+| `list_dossiers` | 32 篇历史事件档案列表 |
+| `get_dossier` | 一篇事件档案：经过、影响了哪些人、后人怎么评（带出处引文） |
 | `search` | 在人物、事件、时代、器物里按关键词搜索 |
 | `list_objects` | 器物谱：农具、兵器、仪器…… |
 | `get_object` | 一件器物：解决什么问题、怎么做、后来怎样、出处 |
@@ -96,17 +99,21 @@ node server.mjs      # 以 stdio 方式启动 MCP server
 
 ## 数据说明
 
-- `data/`：从站点下载的原始数据（7 个 JS 文件，`window.HP_*` 全局变量）。
-- `data.json`：`build-data.mjs` 合并后的统一数据（约 800 KB）。
+- `data/`：从站点下载的原始数据（21 个 JS 文件，`window.HP_*` 全局变量）：人物/事件/时代/时间线/器物/性格，以及 `bios-all.js`（198 人传记）、`works-index.js`（96 人作品）、`research.js`（199 篇研究笔记）、`dossier.js`（32 篇事件档案）等。
+- `data.json`：`build-data.mjs` 合并后的统一数据（约 4 MB）。
 - `overrides/`：成稿补充文件。每补一位，在 `overrides/<拼音>.json` 放一个 JSON，`npm run build:data` 会自动合并——不动原始数据，重建不丢。
 
 数据结构要点：
 
 | 字段 | 含义 |
 |---|---|
-| `status` | `full` 完整成稿 / `stub` 名单级 |
+| `bios` | 按人物 id：`title` / `subtitle` / `meta` / `chapters[]`（`n` / `title` / `body[]` / `sources[]`）/ `works` |
+| `bioTotal` | `{ people: 198, chapters: 1164 }` |
+| `worksIndex` | 按人物 id：作品列表（`title` / `genre` / `lines` / `note`） |
+| `research` | 按人物 id：研究笔记（`aim` / `materials` / `progress` / `blocked` / `finding` / `deep`） |
+| `dossier` | 按事件名：`summary` / `impact[]` / `quotes[]` |
+| `status` | `full` 完整成稿（早期结构化字段）/ `stub` |
 | `timeline` | 逐条年表，含 `year` / `age` / `event` / `note` |
-| `works` | 作品：标题、体裁、年代、名句 |
 | `voices` | `official` 正史 / `contemporary` 同时代 / `later` 后世流传 |
 | `vocabulary` | 生僻词：拼音、释义 |
 | `sources` | 史料出处与等级 |
