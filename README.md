@@ -28,7 +28,49 @@ A Model Context Protocol (MCP) server for **Chinese history**. Gives Claude, Cur
 
 需要 Node.js 18+。
 
-### 从源码运行（当前可用）
+### 一行运行（npm）
+
+```bash
+npx -y zhongheng-history-mcp
+```
+
+### Claude Desktop
+
+`~/Library/Application Support/Claude/claude_desktop_config.json`：
+
+```json
+{
+  "mcpServers": {
+    "zhongheng-history": {
+      "command": "npx",
+      "args": ["-y", "zhongheng-history-mcp"]
+    }
+  }
+}
+```
+
+### Cursor
+
+项目根目录 `.cursor/mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "zhongheng-history": {
+      "command": "npx",
+      "args": ["-y", "zhongheng-history-mcp"]
+    }
+  }
+}
+```
+
+### Claude Code
+
+```bash
+claude mcp add zhongheng-history -- npx -y zhongheng-history-mcp
+```
+
+### 从源码运行
 
 ```bash
 git clone https://github.com/p489gzks2d-code/zhongheng-history-mcp.git
@@ -37,33 +79,6 @@ npm install
 node test.mjs        # 冒烟测试：会调用全部六个工具并打印返回
 node server.mjs      # 以 stdio 方式启动 MCP server
 ```
-
-### 接入 Claude Desktop / Cursor / Claude Code
-
-把下面配置里的 `/ABSOLUTE/PATH/zhongheng-history-mcp/server.mjs` 换成你克隆后的绝对路径。
-
-**Claude Desktop**（`~/Library/Application Support/Claude/claude_desktop_config.json`）：
-
-```json
-{
-  "mcpServers": {
-    "zhongheng-history": {
-      "command": "node",
-      "args": ["/ABSOLUTE/PATH/zhongheng-history-mcp/server.mjs"]
-    }
-  }
-}
-```
-
-**Cursor**（项目根目录 `.cursor/mcp.json`）：同上。
-
-**Claude Code**：
-
-```bash
-claude mcp add zhongheng-history -- node /ABSOLUTE/PATH/zhongheng-history-mcp/server.mjs
-```
-
-> npm 包 `zhongheng-history-mcp` 正在发布中；发布后可以改用 `npx -y zhongheng-history-mcp`，免掉克隆和路径。届时本段会更新。
 
 ## 可以问它什么
 

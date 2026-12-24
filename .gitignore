@@ -3,3 +3,4 @@ pages/
 sitemap-persons.xml
 *.tgz
 .DS_Store
+.npmrc
