@@ -1,8 +1,8 @@
 {
   "name": "zhongheng-history-mcp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "mcpName": "io.github.p489gzks2d-code/zhongheng-history-mcp",
-  "description": "中衡历史图谱 MCP：198 位中国历史人物（每人一部完整传记，共 1164 章、4684 条出处）、12 个时代、198 条同期大事、24 件器物。Chinese history MCP with full biographies and sources.",
+  "description": "中衡历史图谱 MCP：198 位中国历史人物（每人完整传记，共 1164 章、4701 条出处）、12 个时代、198 条同期大事、24 件器物。由中衡选编，AI 辅助整理。Chinese history MCP with full biographies and sources.",
   "type": "module",
   "main": "server.mjs",
   "bin": {

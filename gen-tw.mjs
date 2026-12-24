@@ -12,6 +12,8 @@ import { TW_IDS } from "./tw-ids.mjs";
 const cc = OpenCC.Converter({ from: "cn", to: "tw" });
 const data = JSON.parse(fs.readFileSync("data.json", "utf8"));
 const { eras, persons, timelines, events, traits, bios = {}, worksIndex = {}, research = {} } = data;
+const ED = data.editorial || {};
+const SITE_NAME_T = cc(ED.siteName || "中衡选编·中国历史人物图谱");
 const eraById = Object.fromEntries(eras.map((e) => [e.id, e]));
 const SITE = "https://zhongheng-wangdao.com";
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -35,6 +37,9 @@ h1{font-family:var(--serif);font-size:clamp(28px,5vw,40px);font-weight:600;line-
 .meta{margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
 .meta span+span::before{content:"·";margin-right:14px;color:rgba(28,26,23,.25)}
 .tagline{margin-top:18px;font-family:var(--serif);font-size:18px;color:var(--accent);line-height:1.6}
+.editorial-note{margin-top:22px;padding:13px 16px;border:1px solid var(--rule);border-radius:4px;font-size:12.5px;line-height:1.8;color:var(--ink2);background:rgba(28,26,23,.02)}
+.editorial-note .tag{display:inline-block;margin-right:8px;padding:1px 7px;border:1px solid var(--accent);border-radius:3px;color:var(--accent);font-size:11px;letter-spacing:.06em}
+.editorial-note a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(180,67,46,.3)}
 h2{font-family:var(--serif);font-size:18px;font-weight:600;margin-top:40px;margin-bottom:14px;letter-spacing:.03em}
 p.body{font-size:15px;line-height:1.9;color:var(--ink2)}
 .src{font-size:12.5px;color:var(--faint);margin-top:6px}
@@ -116,7 +121,7 @@ function renderPerson(p) {
 
   const nameT = cc(p.name);
   const eraT = cc(era?.name || "");
-  const title = `${nameT} · ${eraT} · 中國歷史人物圖譜`;
+  const title = `${nameT} · ${eraT} · ${SITE_NAME_T}`;
   const desc = `${nameT}（${cc(p.bornText || "")}），${eraT}${(p.types || []).length ? " · " + p.types.map(cc).join("、") : ""}。${cc(p.tagline || "")}`.slice(0, 150);
   const url = `${SITE}/history/zh-tw/person/${p.id}/`;
   const urlHans = `${SITE}/history/person/${p.id}/`;
@@ -136,7 +141,7 @@ function renderPerson(p) {
   L.push(`<meta property="og:type" content="article">`);
   L.push(`<meta property="og:locale" content="zh_TW">`);
   L.push(`<style>${CSS}</style>`);
-  const ld = { "@context": "https://schema.org", "@type": "Person", name: nameT, alternateName: p.alias ? cc(p.alias) : undefined, description: p.tagline ? cc(p.tagline) : undefined, url, inLanguage: "zh-Hant-TW" };
+  const ld = { "@context": "https://schema.org", "@type": "Person", name: nameT, alternateName: p.alias ? cc(p.alias) : undefined, description: p.tagline ? cc(p.tagline) : undefined, url, inLanguage: "zh-Hant-TW", dateModified: ED.updatedAt || undefined, publisher: { "@type": "Organization", name: cc("旺岛网络"), alternateName: cc("中衡"), url: SITE }, isPartOf: { "@type": "CollectionPage", name: SITE_NAME_T, url: `${SITE}/history/zh-tw/` } };
   L.push(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
   L.push(`</head><body>`);
   L.push(`<nav class="topnav"><a href="/">旺島</a><span class="sep">/</span><a href="/history/">歷史圖譜</a><span class="sep">/</span><a href="/history/zh-tw/">繁體</a><span class="sep">/</span>${esc(eraT)}<span class="sep">/</span><span>${esc(nameT)}</span></nav>`);
@@ -152,6 +157,8 @@ function renderPerson(p) {
   L.push(`</div>`);
   if (p.tagline) L.push(`<div class="tagline">${T(p.tagline)}</div>`);
   L.push(`<div class="langbar"><a href="${urlHans}">简体</a><a class="on" href="${url}">繁體</a></div>`);
+  L.push(`<div class="editorial-note"><span class="tag">${T(ED.aiLabel || "AI 辅助整理")}</span>本頁由中衡（旺島網路）選編，AI 輔助整理；史料出處與爭議處隨文標註。<a href="/history/editorial/">編輯說明與更正方式</a>。</div>`);
+  if (bio && bio.editorNote) L.push(`<div class="editorial-note"><p>${T(bio.editorNote)}</p></div>`);
   L.push(`</header>`);
 
   if (p.background) {
@@ -218,7 +225,7 @@ function renderPerson(p) {
     L.push(`</div>`);
   }
   L.push(`<div class="back"><a href="/history/zh-tw/">← 回到繁體目錄</a><a href="/history/">簡體歷史圖譜</a><a href="/zhongheng/">遇到自己的事，去中衡問 ›</a></div>`);
-  L.push(`<footer>中國歷史人物圖譜 · ${esc(nameT)} · <a href="/history/zh-tw/">繁體目錄</a> · <a href="/">旺島網路</a></footer>`);
+  L.push(`<footer>${esc(SITE_NAME_T)} · ${esc(nameT)} · <a href="/history/zh-tw/">繁體目錄</a> · <a href="/history/editorial/">編輯說明</a> · <a href="/">旺島網路</a></footer>`);
   L.push(`</div></body></html>`);
   return L.join("\n");
 }
@@ -235,23 +242,24 @@ for (const p of list) {
 const hub = [];
 hub.push(`<!DOCTYPE html><html lang="zh-Hant-TW"><head><meta charset="UTF-8">`);
 hub.push(`<meta name="viewport" content="width=device-width, initial-scale=1">`);
-hub.push(`<title>中國歷史人物圖譜 · 繁體中文</title>`);
-hub.push(`<meta name="description" content="中國歷史人物圖譜：198 位人物，每人一部完整傳記，帶出處。先開放 20 位熱門人物的繁體中文頁。">`);
+hub.push(`<title>${esc(SITE_NAME_T)} · 繁體中文</title>`);
+hub.push(`<meta name="description" content="${esc(SITE_NAME_T)}：198 位人物，每人一部完整傳記，帶出處。先開放 20 位熱門人物的繁體中文頁。">`);
 hub.push(`<link rel="canonical" href="${SITE}/history/zh-tw/">`);
 hub.push(`<link rel="alternate" hreflang="zh-Hans" href="${SITE}/history/">`);
 hub.push(`<link rel="alternate" hreflang="zh-Hant" href="${SITE}/history/zh-tw/">`);
 hub.push(`<link rel="alternate" hreflang="x-default" href="${SITE}/history/">`);
 hub.push(`<style>${CSS}</style></head><body>`);
 hub.push(`<nav class="topnav"><a href="/">旺島</a><span class="sep">/</span><a href="/history/zh-tw/">繁體歷史圖譜</a></nav>`);
-hub.push(`<div class="wrap"><header class="masthead"><div class="eyebrow">中國歷史人物圖譜</div><h1>繁體中文 · 首批 20 位</h1>`);
-hub.push(`<p class="body" style="margin-top:16px">198 位人物，每人一部完整傳記，共 1164 章、4684 條出處。目前先上線 20 位熱門人物的繁體中文頁，其餘內容仍為簡體。 <a href="/history/">切換簡體版</a></p></header>`);
+hub.push(`<div class="wrap"><header class="masthead"><div class="eyebrow">${esc(SITE_NAME_T)}</div><h1>繁體中文 · 首批 20 位</h1>`);
+hub.push(`<p class="body" style="margin-top:16px">198 位人物，每人一部完整傳記，共 1164 章。目前先上線 20 位熱門人物的繁體中文頁，其餘內容仍為簡體。 <a href="/history/">切換簡體版</a></p>`);
+hub.push(`<div class="editorial-note"><span class="tag">${T(ED.aiLabel || "AI 辅助整理")}</span>本頁由中衡（旺島網路）選編，AI 輔助整理。繁體頁為簡體原文之字形轉換，未做台灣用語改寫；選編標準與更正方式見<a href="/history/editorial/">編輯說明</a>。</div></header>`);
 hub.push(`<h2>人物</h2><ul class="plain">`);
 for (const p of list) {
   hub.push(`<li><b><a href="/history/zh-tw/person/${p.id}/">${esc(cc(p.name))}</a></b>（${esc(cc(p.bornText || ""))}）— ${T(p.tagline || "")}</li>`);
 }
 hub.push(`</ul>`);
 hub.push(`<div class="back"><a href="/history/">簡體歷史圖譜</a><a href="/zhongheng/">遇到自己的事，去中衡問 ›</a></div>`);
-hub.push(`<footer>中國歷史人物圖譜 · 繁體中文 · <a href="/">旺島網路</a></footer>`);
+hub.push(`<footer>${esc(SITE_NAME_T)} · 繁體中文 · <a href="/history/editorial/">編輯說明</a> · <a href="/">旺島網路</a></footer>`);
 hub.push(`</div></body></html>`);
 fs.writeFileSync(path.join(outDir, "index.html"), hub.join("\n"), "utf8");
 console.log("generated tw pages:", list.length, "hub +", list.length, "persons ->", outDir);

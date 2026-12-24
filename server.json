@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.p489gzks2d-code/zhongheng-history-mcp",
-  "description": "Chinese history MCP: 198 figures with full bios (1164 chapters), 12 eras, 198 events, sources.",
+  "description": "Chinese history MCP: 198 figures with full bios (1164 chapters), 12 eras, 198 events, sources. Curated by Zhongheng, AI-assisted.",
   "repository": {
     "url": "https://github.com/p489gzks2d-code/zhongheng-history-mcp",
     "source": "github"
   },
-  "version": "0.2.1",
+  "version": "0.2.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "zhongheng-history-mcp",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "transport": {
         "type": "stdio"
       }

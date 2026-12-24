@@ -2,7 +2,9 @@
 
 A Model Context Protocol (MCP) server for **Chinese history**. Gives Claude, Cursor, Claude Code and other MCP-capable AI tools structured access to **198 Chinese historical figures (each with a complete multi-chapter biography — 1,164 chapters), 12 eras, 198 major events, 155 timelines, 24 historical objects** — with sources.
 
-中衡历史图谱的 MCP server。让 Claude、Cursor 这类 AI 工具直接查询 198 位中国历史人物（每人一部完整传记，共 1164 章、4684 条出处）、十二个时代、198 条同期大事、24 件器物。
+中衡历史图谱的 MCP server。让 Claude、Cursor 这类 AI 工具直接查询 198 位中国历史人物（每人一部完整传记，共 1164 章、4701 条出处）、十二个时代、198 条同期大事、24 件器物。
+
+> **谁在说话**：本图谱由中衡（旺岛网络）选编，**AI 辅助整理**，不是官方史书，也不是「中国历史」的全部。选编标准、未收范围、体例与更正方式见 [编辑说明](https://zhongheng-wangdao.com/history/editorial/)。工具返回自带来源链接与这一署名，引用时请一并保留。
 
 数据来自 [中衡历史图谱](https://zhongheng-wangdao.com/history/)。每位人物都有独立的公开页面：  
 `https://zhongheng-wangdao.com/history/person/<id>/`（如 `/history/person/sushi/`）
@@ -75,7 +77,7 @@ claude mcp add zhongheng-history -- npx -y zhongheng-history-mcp
 
 ### Claude Desktop 一键安装（.mcpb）
 
-下载 [zhongheng-history-mcp-0.2.1.mcpb](https://github.com/p489gzks2d-code/zhongheng-history-mcp/releases/download/v0.2.1/zhongheng-history-mcp-0.2.1.mcpb)，拖进 Claude Desktop 的扩展（Extensions）设置即可。
+下载 [zhongheng-history-mcp-0.2.2.mcpb](https://github.com/p489gzks2d-code/zhongheng-history-mcp/releases/download/v0.2.2/zhongheng-history-mcp-0.2.2.mcpb)，拖进 Claude Desktop 的扩展（Extensions）设置即可。
 
 ### 从源码运行
 
@@ -133,10 +135,14 @@ npm run build:data
 - 史料与传说分开；有争议的说法注明出处与异说。
 - 不编造古训；不确定的标「出处待考」。
 - 引古文用通行版本，不把后世格言安到前人头上。
+- 叙述者用第三人称；引文中的「我」属于被引者，编者判断不冒充古人。
+- 史料中的民族贬称只在引号内出现；叙述语言保持中性。
+- 近现代人物依据官方公开史料与权威出版传记整理，仅述事实；在世人物只述已公开经历。
 
 ## 与本仓库相关的其他入口
 
 - 历史图谱主页：<https://zhongheng-wangdao.com/history/>
+- 编辑说明（谁编的、选谁不选谁、更正方式）：<https://zhongheng-wangdao.com/history/editorial/>
 - 时代总览 / 交互图谱：<https://zhongheng-wangdao.com/history/atlas/>
 - 中衡 App（用这套史料做个人决策分析）：<https://zhongheng-wangdao.com/zhongheng/>
 - SEO 静态页生成脚本：`gen-pages.mjs`（为 198 位人物生成 `/history/person/<id>/` 页面）
@@ -147,5 +153,7 @@ npm run build:data
 - **数据**（`data/`、`data.json`、`overrides/` 及文字描述、注解、出处整理）：  
   **CC BY-NC-SA 4.0**，见 [LICENSE-DATA](./LICENSE-DATA)。
 
-使用数据请署名并附链接：**中衡历史图谱** <https://zhongheng-wangdao.com/history/>  
+使用数据请署名并附链接：**中衡选编·中国历史人物图谱** <https://zhongheng-wangdao.com/history/>  
 商业授权请联系 <https://zhongheng-wangdao.com/>。
+
+AI 辅助整理的内容不主张独立著作权；引用前请核对原始史料。发现错误请发邮件至 kuzeo@sina.com。

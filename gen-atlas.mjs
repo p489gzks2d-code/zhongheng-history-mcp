@@ -8,6 +8,9 @@ import path from "node:path";
 
 const data = JSON.parse(fs.readFileSync("data.json", "utf8"));
 const { eras, persons } = data;
+const ED = data.editorial || {};
+const SITE_NAME = ED.siteName || "中衡选编·中国历史人物图谱";
+const ST = ED.stats || {};
 
 const SITE = "https://zhongheng-wangdao.com";
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -36,12 +39,15 @@ h1{font-family:var(--serif);font-size:clamp(28px,5vw,40px);font-weight:600;line-
 .people a:hover{border-color:var(--accent);color:var(--accent)}
 .back{margin-top:36px;display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px}
 .back a{text-decoration:none;color:var(--accent);border-bottom:1px solid rgba(180,67,46,.3)}
+.note{margin-top:18px;padding:13px 16px;border:1px solid var(--rule);border-radius:4px;font-size:12.5px;line-height:1.8;color:var(--ink2);background:rgba(28,26,23,.02)}
+.note .tag{display:inline-block;margin-right:8px;padding:1px 7px;border:1px solid var(--accent);border-radius:3px;color:var(--accent);font-size:11px;letter-spacing:.06em}
+.note a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(180,67,46,.3)}
 footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint);line-height:1.9}
 @media(max-width:600px){.wrap{padding:0 18px 48px}}
 `;
 
-const title = "时代总览 · 十二个时代 · 中国历史人物图谱";
-const desc = `中国历史人物图谱：${eras.length} 个时代，${persons.length} 位人物，按时代从上古排到现代，每人一部完整传记并带出处。`;
+const title = `时代总览 · 十二个时代 · ${SITE_NAME}`;
+const desc = `${SITE_NAME}：${eras.length} 个时代，${persons.length} 位人物，按时代从上古排到现代，每人一部完整传记并带出处。`;
 const url = `${SITE}/history/atlas/`;
 
 const L = [];
@@ -56,8 +62,9 @@ L.push(`<meta property="og:url" content="${url}">`);
 L.push(`<meta property="og:type" content="website">`);
 L.push(`<style>${CSS}</style></head><body>`);
 L.push(`<nav class="topnav"><a href="/">旺岛</a><span class="sep">/</span><a href="/history/">历史图谱</a><span class="sep">/</span><span>时代总览</span></nav>`);
-L.push(`<div class="wrap"><header><div class="eyebrow">中国历史人物图谱</div><h1>十二个时代</h1>`);
-L.push(`<p class="lead">${esc(desc)} 点人名进入独立人物页。</p></header>`);
+L.push(`<div class="wrap"><header><div class="eyebrow">${esc(SITE_NAME)}</div><h1>十二个时代</h1>`);
+L.push(`<p class="lead">${esc(desc)} 点人名进入独立人物页。</p>`);
+L.push(`<div class="note"><span class="tag">${esc(ED.aiLabel || "AI 辅助整理")}</span>本页由中衡（旺岛网络）选编，AI 辅助整理。${persons.length} 人中女性 ${ST.female ?? "—"} 位（${ST.femalePct ?? "—"}%）、近现代 ${ST.modern ?? "—"} 位（${ST.modernPct ?? "—"}%，含在世 ${ST.living ?? "—"} 位），类型以文学家、政治家、帝王为主；未收范围与选编标准见<a href="/history/editorial/">编辑说明</a>。</div></header>`);
 
 for (const e of eras) {
   const ps = persons.filter((p) => p.eraId === e.id);
@@ -75,8 +82,8 @@ for (const e of eras) {
   L.push(`</section>`);
 }
 
-L.push(`<div class="back"><a href="/history/">← 回到历史图谱</a><a href="/zhongheng/">遇到自己的事，去中衡问 ›</a></div>`);
-L.push(`<footer>中国历史人物图谱 · 时代总览 · <a href="/history/">十二个时代</a> · <a href="/">旺岛网络</a></footer>`);
+L.push(`<div class="back"><a href="/history/">← 回到历史图谱</a><a href="/history/editorial/">编辑说明</a><a href="/zhongheng/">遇到自己的事，去中衡问 ›</a></div>`);
+L.push(`<footer>${esc(SITE_NAME)} · 时代总览 · <a href="/history/">十二个时代</a> · <a href="/history/editorial/">编辑说明</a> · <a href="/">旺岛网络</a></footer>`);
 L.push(`</div></body></html>`);
 
 const outDir = path.join(process.cwd(), "atlas-page");

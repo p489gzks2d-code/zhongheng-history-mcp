@@ -19,8 +19,11 @@ const personById = Object.fromEntries(persons.map((p) => [p.id, p]));
 const norm = (s) => String(s ?? "").trim().toLowerCase();
 const SITE = "https://zhongheng-wangdao.com";
 const HISTORY_URL = `${SITE}/history/`;
+const ED = raw.editorial || {};
+const POLICY_URL = ED.editorialUrl || `${SITE}/history/editorial/`;
+const ATTRIBUTION = `企划：中衡（旺岛网络）选编，${ED.aiLabel || "AI 辅助整理"}；引用请核对原始史料。编辑说明与更正：${POLICY_URL}`;
 const personUrl = (p) => `${SITE}/history/person/${p.id}/`;
-const withSource = (text, url = HISTORY_URL) => `${text}\n\n来源：${url}`;
+const withSource = (text, url = HISTORY_URL) => `${text}\n\n来源：${url}\n${ATTRIBUTION}`;
 
 function findPerson(q) {
   const k = norm(q);
@@ -80,6 +83,7 @@ function personFull(p) {
   L.push(`# ${p.name}${p.alias ? `（${p.alias}）` : ""}`);
   L.push(`${p.bornText || ""} · ${eraById[p.eraId]?.name || p.eraId} · ${(p.types || []).join("、")}${p.gender ? ` · ${p.gender}` : ""}`);
   if (p.tagline) L.push(`一句话：${p.tagline}`);
+  if (bios[p.id]?.editorNote) L.push(`说明：${bios[p.id].editorNote}`);
   if (p.eraId && eraById[p.eraId]) {
     const era = eraById[p.eraId];
     L.push(`时代：${era.name}（${era.range || ""}）· ${era.trait || ""}`);
@@ -146,7 +150,7 @@ function renderResearch(r) {
 
 const server = new McpServer({
   name: "history-atlas",
-  version: "0.2.0",
+  version: "0.2.2",
 });
 
 server.tool(
@@ -217,12 +221,11 @@ server.tool(
         `# ${b.title || p.name}${b.subtitle ? ` — ${b.subtitle}` : ""}`,
         b.meta || "",
         `共 ${b.chapters.length} 章。用 get_bio("${p.name}", chapter=N) 读某一章。`,
+        ...(b.editorNote ? [`说明：${b.editorNote}`] : []),
         "",
         ...b.chapters.map((c) => `${c.n}. ${c.title}`),
-        "",
-        `来源：${personUrl(p)}`,
       ];
-      return { content: [{ type: "text", text: L.join("\n") }] };
+      return { content: [{ type: "text", text: withSource(L.join("\n"), personUrl(p)) }] };
     }
     const c = b.chapters.find((x) => Number(x.n) === Number(chapter)) || b.chapters[chapter - 1];
     if (!c) return { content: [{ type: "text", text: `${p.name} 的传记没有第 ${chapter} 章（共 ${b.chapters.length} 章）。` }] };
@@ -232,8 +235,8 @@ server.tool(
       L.push("## 本章出处");
       for (const s of c.sources) L.push(`- ${s}`);
     }
-    L.push("", `来源：${personUrl(p)}`);
-    return { content: [{ type: "text", text: L.join("\n") }] };
+    if (b.editorNote) L.push(`说明：${b.editorNote}`);
+    return { content: [{ type: "text", text: withSource(L.join("\n"), personUrl(p)) }] };
   }
 );
 
@@ -285,8 +288,7 @@ server.tool(
       for (const q of d.quotes) L.push(`- ${q.who || ""}：「${q.text || ""}」${q.source ? ` —— ${q.source}` : ""}`);
     }
     const hp = personById[d.home];
-    L.push("", `来源：${hp ? personUrl(hp) : HISTORY_URL}`);
-    return { content: [{ type: "text", text: L.join("\n") }] };
+    return { content: [{ type: "text", text: withSource(L.join("\n"), hp ? personUrl(hp) : HISTORY_URL) }] };
   }
 );
 
@@ -367,9 +369,8 @@ server.tool(
       `怎么用：${o.move || ""}`,
       `后来：${o.later || ""}`,
       `出处：${o.source || ""}`,
-      `来源：${HISTORY_URL}`,
     ];
-    return { content: [{ type: "text", text: L.join("\n") }] };
+    return { content: [{ type: "text", text: withSource(L.join("\n"), HISTORY_URL) }] };
   }
 );
 

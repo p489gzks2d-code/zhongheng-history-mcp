@@ -45,6 +45,10 @@ const data = {
   talks: globalThis.HP_TALKS,
   media: globalThis.HP_MEDIA,
   mediaByEra: globalThis.HP_MEDIA_BY_ERA,
+  editorial: (() => {
+    const p = path.join(here, "data", "editorial.json");
+    return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null;
+  })(),
   builtAt: new Date().toISOString(),
 };
 

@@ -11,6 +11,9 @@ const TW_SET = new Set(TW_IDS);
 
 const data = JSON.parse(fs.readFileSync("data.json", "utf8"));
 const { eras, persons, timelines, events, traits, objects, bios = {}, worksIndex = {}, research = {} } = data;
+const ED = data.editorial || {};
+const SITE_NAME = ED.siteName || "中衡选编·中国历史人物图谱";
+const AI_LABEL = ED.aiLabel || "AI 辅助整理";
 const eraById = Object.fromEntries(eras.map((e) => [e.id, e]));
 
 const SITE = "https://zhongheng-wangdao.com";
@@ -33,6 +36,10 @@ h1{font-family:var(--serif);font-size:clamp(28px,5vw,40px);font-weight:600;line-
 .meta{margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
 .meta span+span::before{content:"·";margin-right:14px;color:rgba(28,26,23,.25)}
 .tagline{margin-top:18px;font-family:var(--serif);font-size:18px;color:var(--accent);line-height:1.6}
+.editorial-note{margin-top:22px;padding:13px 16px;border:1px solid var(--rule);border-radius:4px;font-size:12.5px;line-height:1.8;color:var(--ink2);background:rgba(28,26,23,.02)}
+.editorial-note .tag{display:inline-block;margin-right:8px;padding:1px 7px;border:1px solid var(--accent);border-radius:3px;color:var(--accent);font-size:11px;letter-spacing:.06em}
+.editorial-note a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(180,67,46,.3)}
+.editorial-note p+p{margin-top:6px}
 h2{font-family:var(--serif);font-size:18px;font-weight:600;margin-top:40px;margin-bottom:14px;letter-spacing:.03em}
 p.body{font-size:15px;line-height:1.9;color:var(--ink2)}
 .src{font-size:12.5px;color:var(--faint);margin-top:6px}
@@ -112,7 +119,7 @@ function renderPerson(p) {
   const sources = Array.isArray(p.sources) ? p.sources : [];
   const qs = Array.isArray(p.questions) ? p.questions : [];
 
-  const title = `${p.name} · ${era?.name || ""} · 中国历史人物图谱`;
+  const title = `${p.name} · ${era?.name || ""} · ${SITE_NAME}`;
   const desc = `${p.name}（${p.bornText || ""}），${era?.name || ""}${(p.types || []).length ? " · " + p.types.join("、") : ""}。${p.tagline || ""}`.slice(0, 150);
   const url = `${SITE}/history/person/${p.id}/`;
 
@@ -139,6 +146,10 @@ function renderPerson(p) {
     deathDate: p.died ? String(p.died) : undefined,
     description: p.tagline || undefined,
     url,
+    inLanguage: "zh-CN",
+    dateModified: ED.updatedAt || undefined,
+    publisher: { "@type": "Organization", name: "旺岛网络", alternateName: "中衡", url: SITE },
+    isPartOf: { "@type": "CollectionPage", name: SITE_NAME, url: `${SITE}/history/` },
   };
   L.push(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`);
   L.push(`</head><body>`);
@@ -156,6 +167,8 @@ function renderPerson(p) {
   if (p.gender) L.push(`<span>${esc(p.gender)}</span>`);
   L.push(`</div>`);
   if (p.tagline) L.push(`<div class="tagline">${esc(p.tagline)}</div>`);
+  L.push(`<div class="editorial-note"><span class="tag">${esc(AI_LABEL)}</span>本页由中衡（旺岛网络）选编，AI 辅助整理；史料出处与争议处随文标注。<a href="/history/editorial/">编辑说明与更正方式</a>。</div>`);
+  if (bio && bio.editorNote) L.push(`<div class="editorial-note"><p>${esc(bio.editorNote)}</p></div>`);
   L.push(`</header>`);
 
   if (p.background) {
@@ -232,7 +245,7 @@ function renderPerson(p) {
   }
 
   L.push(`<div class="back"><a href="/history/">← 回到历史图谱</a><a href="/zhongheng/">遇到自己的事，去中衡问 ›</a></div>`);
-  L.push(`<footer>中国历史人物图谱 · ${esc(p.name)} · <a href="/history/">十二个时代</a> · <a href="/">旺岛网络</a></footer>`);
+  L.push(`<footer>${esc(SITE_NAME)} · ${esc(p.name)} · <a href="/history/">十二个时代</a> · <a href="/history/editorial/">编辑说明</a> · <a href="/">旺岛网络</a></footer>`);
   L.push(`</div></body></html>`);
 
   return L.join("\n");
