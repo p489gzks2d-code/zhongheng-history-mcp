@@ -1,0 +1,27 @@
+数据许可：CC BY-NC-SA 4.0
+Data License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+
+适用范围
+本许可适用于本仓库中的历史人物、事件、时代、时间线、器物、性格等结构化数据
+（data/、data.json、overrides/ 及文字描述、注解、出处整理），以下简称「数据集」。
+
+许可协议全文
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.zh-hans
+
+您被允许
+  - 复制、分发、展示、修改数据集
+  - 在非商业目的下，把数据集用于研究、教育、个人项目、开源产品
+
+但须遵守以下条件
+  1. 署名（BY）：须注明来源「中衡历史图谱」并附链接
+     https://zhongheng-wangdao.com/history/
+     同时保留本许可声明及变更说明。
+  2. 非商业性使用（NC）：不得将数据集本身（或其主要部分）用于商业目的，
+     包括但不限于转售、付费数据库、付费 API 或用于商业产品的主要数据源。
+  3. 相同方式共享（SA）：若基于数据集制作了修改版本，须以相同许可发布。
+
+说明
+  - 代码部分（server.mjs、build-data.mjs 等）适用 MIT 许可，见 LICENSE。
+  - 历史事实本身属于公共领域；本许可约束的是本仓库对事实的整理、结构化、
+    文字描述与注解。各处「出处」字段记录了所依据的史料。
+  - 商业授权请联系：zhongheng-wangdao.com

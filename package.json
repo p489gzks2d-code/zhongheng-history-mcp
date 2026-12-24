@@ -1,0 +1,54 @@
+{
+  "name": "zhongheng-history-mcp",
+  "version": "0.1.0",
+  "description": "中衡历史图谱 MCP server — 198 位中国历史人物、12 个时代、184 条同期大事、24 件器物，带出处。China history knowledge graph for AI tools (MCP).",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": {
+    "zhongheng-history-mcp": "server.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "build-data.mjs",
+    "data.json",
+    "data/",
+    "overrides/",
+    "README.md",
+    "LICENSE",
+    "LICENSE-DATA"
+  ],
+  "scripts": {
+    "build:data": "node build-data.mjs",
+    "start": "node server.mjs",
+    "test": "node test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "china-history",
+    "chinese-history",
+    "history",
+    "knowledge-graph",
+    "历史图谱",
+    "中国历史",
+    "历史人物",
+    "claude",
+    "cursor"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/p489gzks2d-code/zhongheng-history-mcp.git"
+  },
+  "homepage": "https://zhongheng-wangdao.com/history/",
+  "bugs": {
+    "url": "https://github.com/p489gzks2d-code/zhongheng-history-mcp/issues"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "zod": "^3.23.0"
+  }
+}
