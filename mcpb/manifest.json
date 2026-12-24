@@ -3,7 +3,7 @@
   "manifest_version": "0.4",
   "name": "zhongheng-history-mcp",
   "version": "0.2.2",
-  "description": "Chinese history MCP: 198 figures with full bios (1164 chapters), 12 eras, 198 events, sources. Curated by Zhongheng, AI-assisted.",
+  "description": "中衡历史图谱 MCP：198 位历史人物全传（1164 章）、12 个时代，带出处；中衡选编，AI 辅助整理。",
   "long_description": "中衡历史图谱 MCP（zhongheng-history-mcp）：让 Claude、Cursor、Claude Code 等 AI 工具查询 198 位中国历史人物、12 个时代、184 条同期大事、155 条人物时间线、24 件器物。数据带出处，正史/同时代/后世三层 voices 分开，争议史实单独标注。工具：list_eras、list_persons、get_person、search、list_objects、get_object。数据来自 https://zhongheng-wangdao.com/history/ 。代码 MIT，数据 CC BY-NC-SA 4.0。",
   "author": {
     "name": "Wangdao Network (旺岛网络)",
